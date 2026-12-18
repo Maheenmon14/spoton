@@ -18,7 +18,7 @@ pnpm --version
 Clone the repository and install the exact dependency versions from the lockfile:
 
 ```bash
-git clone https://github.com/Maheenmon14/spoton-app.git
+git clone https://github.com/Maheenmon14/spoton.git
 cd spoton-app
 pnpm install --frozen-lockfile
 ```
@@ -118,14 +118,14 @@ The included `vercel.json` configures Vercel with:
 
 To deploy through the Vercel dashboard:
 
-1. Create a new Vercel project and import `Maheenmon14/spoton-app` from GitHub.
+1. Create a new Vercel project and import `Maheenmon14/spoton` from GitHub.
 2. Keep pnpm as the package manager.
 3. Leave the build command and output directory managed by the committed `vercel.json`.
 4. Deploy the project.
 
 For automatic deployments, connect the Vercel project to the GitHub repository. Pushes to `main` will trigger a new web build.
 
-If Vercel asks for a repository permission, approve access to the private `Maheenmon14/spoton-app` repository. You do not need to add a GitHub token to the codebase or create an `.env` file for this current app.
+If Vercel asks for a repository permission, approve access to the private `Maheenmon14/spoton` repository. You do not need to add a GitHub token to the codebase or create an `.env` file for this current app.
 
 ## Add the live Vercel URL to a personal portfolio
 
