@@ -18,12 +18,39 @@ pnpm --version
 Clone the repository and install the exact dependency versions from the lockfile:
 
 ```bash
-git clone https://github.com/Maheenmon14/spoton-web-export.git
-cd spoton-web-export
+git clone https://github.com/Maheenmon14/spoton-app.git
+cd spoton-app
 pnpm install --frozen-lockfile
 ```
 
 Do not commit `.env` files, tokens, or other local credentials. This web copy uses the curated local SpotOn catalog and does not require a private environment file for its current browser experience.
+
+## Keep your local folder connected to GitHub
+
+The GitHub repository is the shared source of truth for this web copy. After cloning, your local folder is already connected to the `origin` remote. Confirm the connection with:
+
+```bash
+git remote -v
+git branch --show-current
+```
+
+To get the newest changes from GitHub:
+
+```bash
+git pull origin main
+```
+
+After editing files locally, run the checks, review the changed files, and push your update:
+
+```bash
+pnpm check
+git status
+git add .
+git commit -m "Describe the change"
+git push origin main
+```
+
+Pushing to `main` is what makes a connected Vercel project start a new deployment. Keep generated folders such as `node_modules`, `dist`, and `.expo` uncommitted; they are ignored by the repository.
 
 ## Local development
 
@@ -91,12 +118,26 @@ The included `vercel.json` configures Vercel with:
 
 To deploy through the Vercel dashboard:
 
-1. Create a new Vercel project and import `Maheenmon14/spoton-web-export` from GitHub.
+1. Create a new Vercel project and import `Maheenmon14/spoton-app` from GitHub.
 2. Keep pnpm as the package manager.
 3. Leave the build command and output directory managed by the committed `vercel.json`.
 4. Deploy the project.
 
 For automatic deployments, connect the Vercel project to the GitHub repository. Pushes to `main` will trigger a new web build.
+
+If Vercel asks for a repository permission, approve access to the private `Maheenmon14/spoton-app` repository. You do not need to add a GitHub token to the codebase or create an `.env` file for this current app.
+
+## Add the live Vercel URL to a personal portfolio
+
+After the first Vercel deployment, copy the production URL from the Vercel project overview. Add that URL to the portfolio project or card as the live demo link. A typical portfolio link looks like this:
+
+```html
+<a href="https://your-spoton-project.vercel.app" target="_blank" rel="noreferrer">
+  View the live SpotOn app
+</a>
+```
+
+If you later add a custom domain in Vercel, replace the `.vercel.app` URL in the portfolio with the custom domain. Because the portfolio points to the stable Vercel production URL, future pushes to GitHub update the app without requiring the portfolio link to change.
 
 ## Production checklist
 
