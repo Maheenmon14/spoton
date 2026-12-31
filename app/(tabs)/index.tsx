@@ -2,6 +2,7 @@ import AsyncStorage from "@react-native-async-storage/async-storage";
 import { Ionicons } from "@expo/vector-icons";
 import { StatusBar } from "expo-status-bar";
 import { useEffect, useMemo, useState } from "react";
+import { usePlaces } from "../../hooks/use-places";
 import {
   Image,
   Linking,
@@ -53,120 +54,10 @@ type Place = {
   seats: boolean;
 };
 
-const PLACES: Place[] = [
-  {
-    id: "greenroom",
-    name: "The Green Room",
-    category: "Cafés",
-    type: "eat",
-    description: "Sunny tables, good coffee, and a corner made for catching up.",
-    longDescription: "A bright neighbourhood café with generous tables, all-day brunch, and just enough background buzz for a long catch-up or a relaxed study session.",
-    price: 2,
-    rating: "4.8",
-    area: "Northern Quarter",
-    image: "https://images.unsplash.com/photo-1495474472287-4d71bcdd2085?auto=format&fit=crop&w=1200&q=85",
-    icon: "cafe-outline",
-    tags: ["Study friendly", "Outdoor seats", "Brunch"],
-    dietary: ["Vegan", "Vegetarian"],
-    seats: true,
-  },
-  {
-    id: "saffron",
-    name: "Saffron Social",
-    category: "Food",
-    type: "eat",
-    description: "Big sharing plates with a menu that keeps everyone happy.",
-    longDescription: "A colourful spot for group dinners, with clearly marked halal and plant-based options, generous sharing plates, and a lively late-evening atmosphere.",
-    price: 3,
-    rating: "4.7",
-    area: "Ancoats",
-    image: "https://images.unsplash.com/photo-1515003197210-e0cd71810b5f?auto=format&fit=crop&w=1200&q=85",
-    icon: "restaurant-outline",
-    tags: ["Halal options", "Group tables", "Sharing plates"],
-    dietary: ["Halal", "Vegan", "Vegetarian"],
-    seats: true,
-  },
-  {
-    id: "ceramic",
-    name: "Clay Club Studio",
-    category: "Fun",
-    type: "activity",
-    description: "Make something messy, colourful, and very much your own.",
-    longDescription: "A beginner-friendly ceramic studio with drop-in painting, guided workshops, and plenty of room to bring a group. No experience required.",
-    price: 2,
-    rating: "4.9",
-    area: "Castlefield",
-    image: "https://images.unsplash.com/photo-1565193566173-7a0ee3dbe261?auto=format&fit=crop&w=1200&q=85",
-    icon: "color-palette-outline",
-    tags: ["Creative", "Beginner friendly", "Bookable"],
-    dietary: [],
-    seats: false,
-  },
-  {
-    id: "arcade",
-    name: "Pixel Arcade",
-    category: "Fun",
-    type: "activity",
-    description: "Retro games, neon lights, and friendly low-stakes competition.",
-    longDescription: "A compact arcade bar stacked with classic cabinets, pinball, and two-player games. Ideal for a spontaneous after-class plan or rainy-day hangout.",
-    price: 1,
-    rating: "4.6",
-    area: "Oxford Road",
-    image: "https://images.unsplash.com/photo-1511882150382-421056c89033?auto=format&fit=crop&w=1200&q=85",
-    icon: "game-controller-outline",
-    tags: ["Walk-ins", "Late opening", "Competitive"],
-    dietary: [],
-    seats: false,
-  },
-  {
-    id: "market",
-    name: "Sunday Makers Market",
-    category: "Shopping",
-    type: "activity",
-    description: "Local makers, tiny treasures, and a slow Sunday wander.",
-    longDescription: "A rotating collection of independent makers, vintage finds, prints, and small-batch treats in a light-filled market hall.",
-    price: 1,
-    rating: "4.5",
-    area: "Salford Quays",
-    image: "https://images.unsplash.com/photo-1481437156560-3205f6a55735?auto=format&fit=crop&w=1200&q=85",
-    icon: "bag-handle-outline",
-    tags: ["Local makers", "Free entry", "Weekend"],
-    dietary: ["Vegan", "Vegetarian"],
-    seats: false,
-  },
-  {
-    id: "park",
-    name: "Riverside Picnic Loop",
-    category: "Outdoors",
-    type: "activity",
-    description: "An easy green route for a walk, picnic, and a reset.",
-    longDescription: "A relaxed riverside route with benches, open grass, and a few scenic bridges. Bring snacks, a blanket, and a playlist for the group.",
-    price: 1,
-    rating: "4.8",
-    area: "Riverside",
-    image: "https://images.unsplash.com/photo-1500534623283-312aade485b7?auto=format&fit=crop&w=1200&q=85",
-    icon: "leaf-outline",
-    tags: ["Low cost", "Scenic", "Dog friendly"],
-    dietary: [],
-    seats: false,
-  },
-  {
-    id: "bookbar",
-    name: "Chapter & Pour",
-    category: "Cafés",
-    type: "eat",
-    description: "A quiet bookshop café with soft chairs and cake worth sharing.",
-    longDescription: "A tucked-away bookshop café where browsing and lingering are equally encouraged. Expect warm drinks, quiet corners, and a great selection of local bakes.",
-    price: 2,
-    rating: "4.7",
-    area: "Chorlton",
-    image: "https://images.unsplash.com/photo-1521017432531-fbd92d768814?auto=format&fit=crop&w=1200&q=85",
-    icon: "book-outline",
-    tags: ["Quiet", "Cake", "Study friendly"],
-    dietary: ["Vegetarian", "Vegan"],
-    seats: true,
-  },
-];
+const SEARCH_WORDS: Record<Category, string> = {
+  All: "", Food: "restaurants", "Cafés": "cafes", Fun: "fun activities",
+  Shopping: "shops", Outdoors: "parks", More: "",
+};
 
 const CATEGORY_META: { label: Category; icon: keyof typeof Ionicons.glyphMap; color: string }[] = [
   { label: "Food", icon: "restaurant-outline", color: COLORS.orange },
@@ -296,7 +187,6 @@ export default function HomeScreen() {
   const [category, setCategory] = useState<Category>("All");
   const [dietary, setDietary] = useState<Dietary[]>([]);
   const [budget, setBudget] = useState(3);
-  const [seatsOnly, setSeatsOnly] = useState(false);
   const [search, setSearch] = useState("");
   const [savedIds, setSavedIds] = useState<string[]>([]);
   const [selectedPlace, setSelectedPlace] = useState<Place | null>(null);
@@ -315,17 +205,32 @@ export default function HomeScreen() {
     });
   };
 
-  const filteredPlaces = useMemo(() => {
-    return PLACES.filter((place) => {
-      const matchesType = place.type === activityType;
-      const matchesCategory = category === "All" || category === "More" || place.category === category;
-      const matchesBudget = budget === 3 || place.price <= budget;
-      const matchesDiet = dietary.length === 0 || dietary.every((item) => place.dietary.includes(item));
-      const matchesSeats = !seatsOnly || place.seats;
-      const haystack = `${place.name} ${place.description} ${place.area} ${place.category}`.toLowerCase();
-      return matchesType && matchesCategory && matchesBudget && matchesDiet && matchesSeats && haystack.includes(search.toLowerCase());
-    });
-  }, [activityType, budget, category, dietary, seatsOnly, search]);
+  const base = SEARCH_WORDS[category] || (activityType === "eat" ? "restaurants" : "things to do");
+  const query = [...dietary, search.trim(), base].filter(Boolean).join(" ").toLowerCase();
+  const { places, loading, error } = usePlaces(query, view === "discover");
+
+  const allPlaces: Place[] = useMemo(() => places.map((p) => {
+    const eating = category === "Food" || category === "Cafés" || (!SEARCH_WORDS[category] && activityType === "eat");
+    return {
+      id: p.id,
+      name: p.name,
+      category: category === "All" || category === "More" ? (eating ? "Food" : "Fun") : category,
+      type: eating ? "eat" : "activity",
+      description: p.credit ? `${p.kind} · Photo: ${p.credit}` : p.kind,
+      longDescription: `${p.address}${p.credit ? `\nPhoto: ${p.credit} (Google Maps)` : ""}`,
+      price: p.price,
+      rating: p.rating,
+      area: p.address,
+      image: p.image,
+      icon: eating ? "restaurant-outline" : "sparkles-outline",
+      tags: [],
+      dietary: [],
+      seats: false,
+    };
+  }), [places, category, activityType]);
+
+  // Price 0 means unknown, so those places stay in the list.
+  const filteredPlaces = allPlaces.filter((place) => budget === 0 || place.price <= budget);
 
   const openPlace = (place: Place) => {
     setSelectedPlace(place);
@@ -358,14 +263,14 @@ export default function HomeScreen() {
           <View style={styles.detailBody}>
             <View style={styles.detailStats}>
               <View><Text style={styles.statValue}>{selectedPlace.rating}</Text><Text style={styles.statLabel}>rating</Text></View>
-              <View><Text style={styles.statValue}>{"€".repeat(selectedPlace.price)}</Text><Text style={styles.statLabel}>price</Text></View>
-              <View><Text style={styles.statValue}>{selectedPlace.seats ? "Yes" : "—"}</Text><Text style={styles.statLabel}>seats</Text></View>
+              <View><Text style={styles.statValue}>{"€".repeat(selectedPlace.price) || "—"}</Text><Text style={styles.statLabel}>price</Text></View>
+              
             </View>
-            <Text style={styles.detailSectionTitle}>Why it’s a good fit</Text>
+            <Text style={styles.detailSectionTitle}>Where it is</Text>
             <Text style={styles.detailDescription}>{selectedPlace.longDescription}</Text>
             <View style={styles.detailTags}>{selectedPlace.tags.map((tag) => <View key={tag} style={styles.detailTag}><Ionicons name="checkmark-circle" size={15} color={COLORS.green} /><Text style={styles.detailTagText}>{tag}</Text></View>)}</View>
             {selectedPlace.dietary.length > 0 && <View style={styles.detailDietary}><Text style={styles.detailDietaryTitle}>Good to know</Text><Text style={styles.detailDietaryText}>{selectedPlace.dietary.join(" · ")} options available</Text></View>}
-            <Pressable onPress={() => Linking.openURL(`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(selectedPlace.name + " " + selectedPlace.area)}`)} style={({ pressed }) => [styles.directionsButton, pressed && styles.pressed]}><Ionicons name="navigate-outline" size={20} color={COLORS.white} /><Text style={styles.directionsButtonText}>Open directions</Text></Pressable>
+            <Pressable onPress={() => Linking.openURL(`https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(selectedPlace.name)}&destination_place_id=${selectedPlace.id}`)} style={({ pressed }) => [styles.directionsButton, pressed && styles.pressed]}><Ionicons name="navigate-outline" size={20} color={COLORS.white} /><Text style={styles.directionsButtonText}>Open directions</Text></Pressable>
             <Pressable onPress={() => toggleSaved(selectedPlace.id)} style={styles.secondaryAction}><Ionicons name={savedIds.includes(selectedPlace.id) ? "heart" : "heart-outline"} size={19} color={COLORS.royal} /><Text style={styles.secondaryActionText}>{savedIds.includes(selectedPlace.id) ? "Saved to your spots" : "Save this spot"}</Text></Pressable>
           </View>
         </ScrollView>
@@ -374,7 +279,7 @@ export default function HomeScreen() {
   }
 
   const showingSaved = view === "saved";
-  const resultPlaces = showingSaved ? PLACES.filter((place) => savedIds.includes(place.id)) : filteredPlaces;
+  const resultPlaces = showingSaved ? allPlaces.filter((place) => savedIds.includes(place.id)) : filteredPlaces;
   const contentWidth = Math.min(width - 32, 720);
 
   return (
@@ -405,12 +310,11 @@ export default function HomeScreen() {
                 <Text style={styles.filterLabel}>Dietary preferences</Text>
                 <View style={styles.chipRow}><Chip label="Halal" icon="restaurant-outline" selected={dietary.includes("Halal")} onPress={() => setDietary((current) => current.includes("Halal") ? current.filter((item) => item !== "Halal") : [...current, "Halal"])} /><Chip label="Vegan" icon="leaf-outline" selected={dietary.includes("Vegan")} onPress={() => setDietary((current) => current.includes("Vegan") ? current.filter((item) => item !== "Vegan") : [...current, "Vegan"])} /><Chip label="Vegetarian" icon="flower-outline" selected={dietary.includes("Vegetarian")} onPress={() => setDietary((current) => current.includes("Vegetarian") ? current.filter((item) => item !== "Vegetarian") : [...current, "Vegetarian"])} /></View>
                 <View style={styles.filterRow}><View><Text style={styles.filterLabel}>Budget per person</Text><Text style={styles.filterHint}>{budget === 3 ? "Open to the possibilities" : `Up to ${"€".repeat(budget)}`}</Text></View><View style={styles.budgetControls}>{BUDGET_LABELS.map((label, index) => <Pressable key={label} onPress={() => setBudget(index)} style={[styles.budgetButton, budget === index && styles.budgetButtonActive]}><Text style={[styles.budgetButtonText, budget === index && styles.budgetButtonTextActive]}>{label}</Text></Pressable>)}</View></View>
-                {activityType === "eat" && <Pressable onPress={() => setSeatsOnly((current) => !current)} style={styles.seatsToggle}><View style={styles.seatsIcon}><Ionicons name="people-outline" size={21} color={COLORS.royal} /></View><View style={styles.seatsCopy}><Text style={styles.seatsTitle}>Seats available</Text><Text style={styles.seatsSubtitle}>Show places that can fit the group</Text></View><View style={[styles.toggleTrack, seatsOnly && styles.toggleTrackActive]}><View style={[styles.toggleThumb, seatsOnly && styles.toggleThumbActive]} /></View></Pressable>}
               </View>
 
               <View style={styles.categorySection}><View style={styles.sectionIntroRow}><View><Text style={styles.sectionTitle}>Browse by mood</Text><Text style={styles.sectionSubcopy}>A little inspiration to get you started.</Text></View><Ionicons name="arrow-forward" size={18} color={COLORS.royal} /></View><ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.categoryRow}>{CATEGORY_META.map((item) => <Pressable key={item.label} onPress={() => setCategory(item.label)} style={[styles.categoryCard, category === item.label && styles.categoryCardActive]}><View style={[styles.categoryIcon, { backgroundColor: item.color }]}><Ionicons name={item.icon} size={23} color={COLORS.royalDark} /></View><Text style={styles.categoryLabel}>{item.label}</Text></Pressable>)}</ScrollView></View>
 
-              <View style={styles.resultsSection}><View style={styles.resultsHeader}><View><Text style={styles.sectionTitle}>{category === "All" ? "A few spots for you" : `${category} picks`}</Text><Text style={styles.sectionSubcopy}>{resultPlaces.length} {resultPlaces.length === 1 ? "idea" : "ideas"} matching your filters</Text></View><Pressable onPress={() => { setCategory("All"); setDietary([]); setBudget(3); setSeatsOnly(false); setSearch(""); }}><Text style={styles.resetText}>Reset</Text></Pressable></View><View style={styles.searchBox}><Ionicons name="search-outline" size={19} color={COLORS.muted} /><TextInput value={search} onChangeText={setSearch} placeholder="Search places or areas" placeholderTextColor="#9CA3AF" style={styles.searchInput} /></View>{resultPlaces.length ? resultPlaces.map((place) => <PlaceCard key={place.id} place={place} saved={savedIds.includes(place.id)} onSave={() => toggleSaved(place.id)} onOpen={() => openPlace(place)} />) : <View style={styles.noResults}><Ionicons name="sparkles-outline" size={28} color={COLORS.orangeDeep} /><Text style={styles.noResultsTitle}>Let’s loosen the filters</Text><Text style={styles.noResultsCopy}>Nothing matches every preference yet. Try a wider budget or one less filter.</Text></View>}</View>
+              <View style={styles.resultsSection}><View style={styles.resultsHeader}><View><Text style={styles.sectionTitle}>{category === "All" ? "A few spots for you" : `${category} picks`}</Text><Text style={styles.sectionSubcopy}>{loading ? "Finding places…" : error || `${resultPlaces.length} from Google Maps`}</Text></View><Pressable onPress={() => { setCategory("All"); setDietary([]); setBudget(3); setSearch(""); }}><Text style={styles.resetText}>Reset</Text></Pressable></View><View style={styles.searchBox}><Ionicons name="search-outline" size={19} color={COLORS.muted} /><TextInput value={search} onChangeText={setSearch} placeholder="Try chinese, pizza, bowling" placeholderTextColor="#9CA3AF" style={styles.searchInput} /></View>{resultPlaces.length ? resultPlaces.map((place) => <PlaceCard key={place.id} place={place} saved={savedIds.includes(place.id)} onSave={() => toggleSaved(place.id)} onOpen={() => openPlace(place)} />) : <View style={styles.noResults}><Ionicons name="sparkles-outline" size={28} color={COLORS.orangeDeep} /><Text style={styles.noResultsTitle}>Let’s loosen the filters</Text><Text style={styles.noResultsCopy}>Nothing matches every preference yet. Try a wider budget or one less filter.</Text></View>}</View>
             </>
           )}
         </View>
