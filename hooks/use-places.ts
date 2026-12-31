@@ -59,7 +59,7 @@ export function usePlaces(query: string, enabled: boolean) {
         if (!res.ok) throw new Error();
         const data = await res.json();
         const results: LivePlace[] = (data.places ?? [])
-          .filter((p: any) => p.location && kmBetween(here, p.location.latitude, p.location.longitude) <= 10)
+          .filter((p: any) => p.location && kmBetween(here, p.location.latitude, p.location.longitude) <= 25)
           .map((p: any) => ({
             id: p.id,
             name: p.displayName?.text ?? "Unnamed place",

@@ -15,8 +15,8 @@ export async function GET(request: Request) {
     },
     body: JSON.stringify({
       textQuery: q,
-      pageSize: 6,
-      locationBias: { circle: { center: { latitude: lat, longitude: lng }, radius: 10000 } },
+      pageSize: 10,
+      locationBias: { circle: { center: { latitude: lat, longitude: lng }, radius: 25000 } },
     }),
   });
 
